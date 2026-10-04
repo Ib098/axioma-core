@@ -61,6 +61,35 @@ class InvalidProcessStateTransitionError(LegalDomainError):
 
 
 # =========================================================================
+# Domínio de Prazos Processuais (CPC/2015)
+# =========================================================================
+
+
+class DeadlineDomainError(LegalDomainError):
+    """Exceção base para inconsistências no cômputo de prazos forenses."""
+
+
+class InvalidDeadlineDaysError(DeadlineDomainError):
+    """Lançada quando a quantidade de dias para o prazo é inferior ou igual a zero."""
+
+    def __init__(self, dias: int) -> None:
+        super().__init__(
+            f"A quantidade de dias do prazo deve ser estritamente positiva. Fornecido: {dias}.",
+            {"dias": dias},
+        )
+
+
+class InvalidDateRangeError(DeadlineDomainError):
+    """Lançada quando há inconsistência na cronologia temporal informada."""
+
+    def __init__(self, data_inicio: str, data_fim: str) -> None:
+        super().__init__(
+            f"A data inicial '{data_inicio}' não pode ser posterior à data final '{data_fim}'.",
+            {"data_inicio": data_inicio, "data_fim": data_fim},
+        )
+
+
+# =========================================================================
 # Domínio Financeiro & Livro-Razão (Partidas Dobradas)
 # =========================================================================
 

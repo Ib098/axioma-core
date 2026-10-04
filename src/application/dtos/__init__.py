@@ -8,6 +8,11 @@ from src.application.dtos.ledger_dto import (
     EntradaResponseDTO,
     TransacaoResponseDTO,
 )
+from src.application.dtos.prazo_dto import (
+    CalcularPrazoInputDTO,
+    DiaMemorialDTO,
+    ResultadoPrazoOutputDTO,
+)
 from src.application.dtos.processo_dto import (
     AtualizarFaseProcessoDTO,
     CriarProcessoDTO,
@@ -24,4 +29,7 @@ __all__ = [
     "EntradaResponseDTO",
     "CriarTransacaoDTO",
     "TransacaoResponseDTO",
+    "CalcularPrazoInputDTO",
+    "DiaMemorialDTO",
+    "ResultadoPrazoOutputDTO",
 ]

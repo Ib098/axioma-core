@@ -5,6 +5,7 @@ from collections.abc import AsyncGenerator
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.application.use_cases.calcular_prazo import CalcularPrazoUseCase
 from src.application.use_cases.lancar_transacao import LancarTransacaoUseCase
 from src.application.use_cases.registar_processo import RegistarProcessoUseCase
 from src.infrastructure.database.connection import get_db_session
@@ -45,3 +46,8 @@ def get_lancar_transacao_use_case(
 ) -> LancarTransacaoUseCase:
     """Constrói o caso de uso de lançamento contábil com injeção do repositório."""
     return LancarTransacaoUseCase(repo)
+
+
+def get_calcular_prazo_use_case() -> CalcularPrazoUseCase:
+    """Instancia o caso de uso de apuração determinística de prazos."""
+    return CalcularPrazoUseCase()
