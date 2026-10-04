@@ -6,7 +6,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
-from src.api.routers import ledger_router, prazo_router, processo_router
+from src.api.routers import (
+    dashboard_router,
+    ledger_router,
+    prazo_router,
+    processo_router,
+)
 from src.domain.exceptions import AxiomaDomainError
 from src.infrastructure.database.connection import Base, engine
 
@@ -51,6 +56,7 @@ async def domain_exception_handler(
 app.include_router(processo_router, prefix="/api/v1")
 app.include_router(ledger_router, prefix="/api/v1")
 app.include_router(prazo_router, prefix="/api/v1")
+app.include_router(dashboard_router)
 
 
 @app.get("/health", tags=["Infraestrutura"], status_code=status.HTTP_200_OK)
