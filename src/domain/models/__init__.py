@@ -11,7 +11,9 @@ from src.domain.models.prazo import (
     DiaMemorial,
     Feriado,
     MotivoDiaNaoUtil,
+    PrazoProcessual,
     ResultadoContagemPrazo,
+    StatusPrazo,
     TipoComunicacao,
     TipoContagem,
 )
@@ -28,7 +30,9 @@ __all__ = [
     "TipoContagem",
     "TipoComunicacao",
     "MotivoDiaNaoUtil",
+    "StatusPrazo",
     "Feriado",
     "DiaMemorial",
     "ResultadoContagemPrazo",
+    "PrazoProcessual",
 ]

@@ -2,15 +2,18 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Date, DateTime, String, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.domain.models.processo import FaseProcessual, Processo
 from src.infrastructure.database.connection import Base
+
+if TYPE_CHECKING:
+    from src.infrastructure.repositories.prazo_repository import PrazoModel
 
 
 class ProcessoModel(Base):
@@ -36,6 +39,12 @@ class ProcessoModel(Base):
     metadados: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    prazos: Mapped[list["PrazoModel"]] = relationship(
+        back_populates="processo",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
 
 
 class ProcessoRepository:

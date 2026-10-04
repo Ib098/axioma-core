@@ -6,6 +6,10 @@ from src.infrastructure.repositories.ledger_repository import (
     LedgerRepository,
     TransacaoModel,
 )
+from src.infrastructure.repositories.prazo_repository import (
+    PrazoModel,
+    PrazoRepository,
+)
 from src.infrastructure.repositories.processo_repository import (
     ProcessoModel,
     ProcessoRepository,
@@ -18,4 +22,6 @@ __all__ = [
     "TransacaoModel",
     "EntradaModel",
     "LedgerRepository",
+    "PrazoModel",
+    "PrazoRepository",
 ]

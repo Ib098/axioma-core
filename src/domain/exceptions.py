@@ -66,7 +66,7 @@ class InvalidProcessStateTransitionError(LegalDomainError):
 
 
 class DeadlineDomainError(LegalDomainError):
-    """Exceção base para inconsistências no cômputo de prazos forenses."""
+    """Exceção base para inconsistências no cômputo e gestão de prazos forenses."""
 
 
 class InvalidDeadlineDaysError(DeadlineDomainError):
@@ -86,6 +86,26 @@ class InvalidDateRangeError(DeadlineDomainError):
         super().__init__(
             f"A data inicial '{data_inicio}' não pode ser posterior à data final '{data_fim}'.",
             {"data_inicio": data_inicio, "data_fim": data_fim},
+        )
+
+
+class InvalidDeadlineStateTransitionError(DeadlineDomainError):
+    """Lançada quando a transição de status do prazo viola as regras da máquina de estados."""
+
+    def __init__(self, current_status: str, target_status: str) -> None:
+        super().__init__(
+            f"Transição de status de prazo inválida: de '{current_status}' para '{target_status}'.",
+            {"current_status": current_status, "target_status": target_status},
+        )
+
+
+class DeadlineAlreadyCompletedError(DeadlineDomainError):
+    """Lançada ao tentar alterar ou cumprir um prazo que já se encontra baixado."""
+
+    def __init__(self, prazo_id: str, status: str) -> None:
+        super().__init__(
+            f"O prazo '{prazo_id}' já se encontra encerrado com status '{status}'.",
+            {"prazo_id": prazo_id, "status": status},
         )
 
 

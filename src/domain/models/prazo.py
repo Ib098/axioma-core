@@ -1,8 +1,14 @@
-"""Entidades e Value Objects para contagem determinística de prazos processuais."""
+"""Entidades, Value Objects e máquina de estados para gestão determinística de prazos processuais."""
 
-from dataclasses import dataclass
-from datetime import date
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
 from enum import StrEnum
+
+from src.domain.exceptions import (
+    InvalidDeadlineDaysError,
+    InvalidDeadlineStateTransitionError,
+)
 
 
 class TipoContagem(StrEnum):
@@ -28,6 +34,16 @@ class MotivoDiaNaoUtil(StrEnum):
     FERIADO_REGIMENTAL = "FERIADO_REGIMENTAL"
     RECESSO_FORENSE = "RECESSO_FORENSE"  # Art. 220 do CPC (20/dez a 20/jan)
     SUSPENSAO_LOCAL = "SUSPENSAO_LOCAL"  # Portarias, decretos municipais/estaduais
+
+
+class StatusPrazo(StrEnum):
+    """Estados do ciclo de vida e aferição de tempestividade do prazo processual."""
+
+    PENDENTE = "PENDENTE"
+    CUMPRIDO_TEMPESTIVO = "CUMPRIDO_TEMPESTIVO"
+    CUMPRIDO_INTEMPESTIVO = "CUMPRIDO_INTEMPESTIVO"
+    EXPIRADO = "EXPIRADO"
+    CANCELADO = "CANCELADO"
 
 
 @dataclass(frozen=True)
@@ -62,3 +78,63 @@ class ResultadoContagemPrazo:
     data_primeiro_dia_util: date  # Primeiro dia efetivamente contado (dia 1)
     data_vencimento: date  # Dies ad quem (incluído no cômputo / protraído se necessário)
     memorial: tuple[DiaMemorial, ...]
+
+
+@dataclass
+class PrazoProcessual:
+    """Entidade agregada para controle do ciclo de vida e tempestividade de um prazo judicial."""
+
+    processo_id: uuid.UUID
+    descricao: str
+    dias_totais: int
+    tipo_comunicacao: TipoComunicacao
+    tipo_contagem: TipoContagem
+    data_base: date
+    data_publicacao: date
+    data_inicio_contagem: date
+    data_vencimento: date
+    id: uuid.UUID = field(default_factory=uuid.uuid4)
+    status: StatusPrazo = StatusPrazo.PENDENTE
+    data_cumprimento: date | None = None
+    observacao_cumprimento: str | None = None
+    criado_em: datetime = field(default_factory=lambda: datetime.now(UTC))
+    atualizado_em: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def __post_init__(self) -> None:
+        if self.dias_totais <= 0:
+            raise InvalidDeadlineDaysError(self.dias_totais)
+
+    def cumprir(self, data_cumprimento: date, observacao: str | None = None) -> None:
+        """Registra o protocolo/cumprimento do ato avaliando a tempestividade frente ao vencimento."""
+        if self.status not in (StatusPrazo.PENDENTE, StatusPrazo.EXPIRADO):
+            raise InvalidDeadlineStateTransitionError(
+                current_status=self.status.value,
+                target_status="CUMPRIDO",
+            )
+
+        self.data_cumprimento = data_cumprimento
+        self.observacao_cumprimento = observacao
+        self.atualizado_em = datetime.now(UTC)
+
+        if data_cumprimento <= self.data_vencimento:
+            self.status = StatusPrazo.CUMPRIDO_TEMPESTIVO
+        else:
+            self.status = StatusPrazo.CUMPRIDO_INTEMPESTIVO
+
+    def cancelar(self, motivo: str | None = None) -> None:
+        """Inativa formalmente o prazo devido a acordo, perda de objeto ou decisão superveniente."""
+        if self.status != StatusPrazo.PENDENTE:
+            raise InvalidDeadlineStateTransitionError(
+                current_status=self.status.value,
+                target_status=StatusPrazo.CANCELADO.value,
+            )
+
+        self.status = StatusPrazo.CANCELADO
+        self.observacao_cumprimento = motivo
+        self.atualizado_em = datetime.now(UTC)
+
+    def avaliar_expiracao(self, data_referencia: date) -> None:
+        """Atualiza o estado para EXPIRADO se a data informada ultrapassou o dies ad quem."""
+        if self.status == StatusPrazo.PENDENTE and data_referencia > self.data_vencimento:
+            self.status = StatusPrazo.EXPIRADO
+            self.atualizado_em = datetime.now(UTC)

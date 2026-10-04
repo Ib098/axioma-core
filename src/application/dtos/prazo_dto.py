@@ -1,10 +1,15 @@
 """DTOs de entrada e saída para contagem e auditoria de prazos processuais."""
 
-from datetime import date
+import uuid
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.domain.models.prazo import TipoComunicacao, TipoContagem
+from src.domain.models.prazo import (
+    StatusPrazo,
+    TipoComunicacao,
+    TipoContagem,
+)
 
 
 class CalcularPrazoInputDTO(BaseModel):
@@ -61,3 +66,53 @@ class ResultadoPrazoOutputDTO(BaseModel):
     data_primeiro_dia_util: date
     data_vencimento: date
     memorial: list[DiaMemorialDTO]
+
+
+class CriarPrazoProcessualDTO(BaseModel):
+    """Payload para criação e vinculação de um prazo a uma pasta processual."""
+
+    descricao: str = Field(
+        ...,
+        min_length=3,
+        max_length=255,
+        description="Descrição da providência (ex: Apelação, Contestação)",
+        examples=["Contestação com reconvenção"],
+    )
+    data_base: date = Field(..., description="Data de disponibilização ou intimação")
+    dias: int = Field(..., gt=0, description="Prazo legal em dias", examples=[15])
+    tipo_comunicacao: TipoComunicacao = Field(default=TipoComunicacao.DJE)
+    tipo_contagem: TipoContagem = Field(default=TipoContagem.DIAS_UTEIS)
+    suspensoes_especificas: dict[date, str] = Field(default_factory=dict)
+
+
+class CumprirPrazoDTO(BaseModel):
+    """Payload para baixa de cumprimento de prazo."""
+
+    data_cumprimento: date = Field(..., description="Data formal em que o ato foi protocolado")
+    observacao: str | None = Field(
+        default=None,
+        max_length=500,
+        description="Número do protocolo ou observação adicional",
+    )
+
+
+class PrazoProcessualResponseDTO(BaseModel):
+    """Representação serializada do prazo vinculado ao processo."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    processo_id: uuid.UUID
+    descricao: str
+    dias_totais: int
+    tipo_comunicacao: TipoComunicacao
+    tipo_contagem: TipoContagem
+    data_base: date
+    data_publicacao: date
+    data_inicio_contagem: date
+    data_vencimento: date
+    status: StatusPrazo
+    data_cumprimento: date | None
+    observacao_cumprimento: str | None
+    criado_em: datetime
+    atualizado_em: datetime
