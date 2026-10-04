@@ -1,0 +1,47 @@
+"""Provedores de injeção de dependência (DI) para rotas e controladores FastAPI."""
+
+from collections.abc import AsyncGenerator
+
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.application.use_cases.lancar_transacao import LancarTransacaoUseCase
+from src.application.use_cases.registar_processo import RegistarProcessoUseCase
+from src.infrastructure.database.connection import get_db_session
+from src.infrastructure.repositories.ledger_repository import LedgerRepository
+from src.infrastructure.repositories.processo_repository import ProcessoRepository
+
+
+async def get_session(
+    session: AsyncSession = Depends(get_db_session),
+) -> AsyncGenerator[AsyncSession, None]:
+    """Injeta a sessão transacional ativa do banco de dados."""
+    yield session
+
+
+def get_processo_repository(
+    session: AsyncSession = Depends(get_session),
+) -> ProcessoRepository:
+    """Instancia o repositório concreto de processos com a sessão transacional."""
+    return ProcessoRepository(session)
+
+
+def get_ledger_repository(
+    session: AsyncSession = Depends(get_session),
+) -> LedgerRepository:
+    """Instancia o repositório concreto contábil e de partidas dobradas."""
+    return LedgerRepository(session)
+
+
+def get_registar_processo_use_case(
+    repo: ProcessoRepository = Depends(get_processo_repository),
+) -> RegistarProcessoUseCase:
+    """Constrói o caso de uso de abertura de processos com injeção do repositório."""
+    return RegistarProcessoUseCase(repo)
+
+
+def get_lancar_transacao_use_case(
+    repo: LedgerRepository = Depends(get_ledger_repository),
+) -> LancarTransacaoUseCase:
+    """Constrói o caso de uso de lançamento contábil com injeção do repositório."""
+    return LancarTransacaoUseCase(repo)
